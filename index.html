@@ -380,6 +380,112 @@
             opacity: 0.6;
         }
 
+        /* ===== 操作指南按钮 & 弹窗 ===== */
+        .guide-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-light);
+            font-size: 0.85rem;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .guide-btn:hover {
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal-box {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            max-width: 480px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 1.4rem 1.4rem 1.2rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+        .modal-box h2 {
+            font-size: 1.15rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .modal-close {
+            border: none;
+            background: transparent;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: var(--text-light);
+            line-height: 1;
+        }
+        .modal-close:hover {
+            color: var(--primary);
+        }
+        .guide-item {
+            margin-bottom: 0.9rem;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .guide-item:last-child {
+            margin-bottom: 0;
+        }
+        .guide-item .guide-title {
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin-bottom: 0.15rem;
+            display: block;
+        }
+        .guide-hl {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        .guide-warn {
+            font-weight: 600;
+            text-decoration: underline;
+            text-decoration-color: var(--primary);
+        }
+
+        /* ===== Toast 提示 ===== */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--text);
+            color: #fff;
+            padding: 0.6rem 1.4rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            box-shadow: var(--shadow);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 200;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
         /* ===== 响应式 ===== */
         @media (max-width: 600px) {
             body {
@@ -389,6 +495,10 @@
                 font-size: 1.4rem;
             }
             .stats-badge {
+                font-size: 0.75rem;
+                padding: 0.2rem 0.8rem;
+            }
+            .guide-btn {
                 font-size: 0.75rem;
                 padding: 0.2rem 0.8rem;
             }
@@ -423,10 +533,13 @@
     <div class="app" id="app">
         <!-- 头部 -->
         <div class="header">
-            <h1>🍅 番茄钟 <span>双清单</span></h1>
-            <div class="stats-badge">
-                <span>📊 今日完成 <strong id="todayDoneCount">0</strong></span>
-                <span>🍅 番茄 <strong id="todayTomatoCount">0</strong></span>
+            <h1>🍅 番茄钟 <span>工作法</span></h1>
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                <div class="stats-badge">
+                    <span>📊 今日完成 <strong id="todayDoneCount">0</strong></span>
+                    <span>🍅 番茄 <strong id="todayTomatoCount">0</strong></span>
+                </div>
+                <button class="guide-btn" id="guideBtn">📖 操作指南</button>
             </div>
         </div>
 
@@ -451,7 +564,6 @@
         <div class="card">
             <div class="card-title">
                 <span>📋 待办清单 <span class="badge" id="inboxCount">0</span></span>
-                <span style="font-weight:400; text-transform:none; font-size:0.8rem; color:var(--text-light);">可标记完成或移入今日</span>
             </div>
             <div class="list-container" id="inboxList"></div>
             <div class="add-row">
@@ -464,7 +576,6 @@
         <div class="card">
             <div class="card-title">
                 <span>🍅 今日番茄清单 <span class="badge" id="todayCount">0</span></span>
-                <span style="font-weight:400; text-transform:none; font-size:0.8rem; color:var(--text-light);">点击任务启动番茄钟</span>
             </div>
             <div class="list-container" id="todayList"></div>
             <div class="add-row">
@@ -473,15 +584,55 @@
             </div>
         </div>
 
-        <!-- 历史完成 History -->
-        <div class="card">
-            <div class="card-title">
-                <span>🏆 历史完成 <span class="badge" id="historyCount">0</span></span>
-                <button class="history-clear" id="clearHistoryBtn">清空全部</button>
-            </div>
-            <div id="historyContainer"></div>
+<!-- 历史完成 History -->
+<div class="card">
+    <div class="card-title">
+        <span>🏆 历史完成 <span class="badge" id="historyCount">0</span></span>
+        <button class="history-clear" id="clearHistoryBtn">清空全部</button>
+    </div>
+    <div id="historyContainer"></div>
+    
+    <!-- ⬇️ 新增：导入导出区域 ⬇️ -->
+    <div style="margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--border); display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center;">
+        <button id="exportBtn" style="padding: 0.4rem 1.2rem; border: 1px solid var(--primary); background: transparent; color: var(--primary); border-radius: 40px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s;">
+            📤 导出数据
+        </button>
+        <button id="importBtn" style="padding: 0.4rem 1.2rem; border: 1px solid var(--green); background: transparent; color: var(--green); border-radius: 40px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s;">
+            📥 导入数据
+        </button>
+        <input type="file" id="fileInput" accept=".json" style="display: none;">
+    </div>
+</div>
+
+<!-- 操作指南弹窗 -->
+<div class="modal-overlay" id="guideModal">
+    <div class="modal-box">
+        <h2>📖 操作指南 <button class="modal-close" id="guideCloseBtn">✕</button></h2>
+        <div class="guide-item">
+            <span class="guide-title">① 待办清单</span>
+            先把想到的任务丢进来，不用马上处理。可以随时<span class="guide-hl">移入今日</span>开始干，或者直接<span class="guide-hl">标为完成</span>。
+        </div>
+        <div class="guide-item">
+            <span class="guide-title">② 今日番茄清单</span>
+            <span class="guide-hl">点一下任务名</span>就开始计时，一个番茄 25 分钟。点<span class="guide-hl">完成</span>会直接归档到历史，不会再弹窗确认。
+        </div>
+        <div class="guide-item">
+            <span class="guide-title">③ 番茄钟</span>
+            计时中可以<span class="guide-hl">暂停 / 继续</span>，也能随时<span class="guide-hl">重置</span>。番茄计满会响铃提醒你休息。
+        </div>
+        <div class="guide-item">
+            <span class="guide-title">④ 历史记录</span>
+            完成的任务会自动按日期归档，可以单条删除，也能一键清空全部。
+        </div>
+        <div class="guide-item">
+            <span class="guide-title">⑤ 备份与恢复</span>
+            <span class="guide-hl">导出</span>会把所有数据存成一个 JSON 文件；<span class="guide-hl">导入</span>可以恢复备份，但<span class="guide-warn">会覆盖当前所有数据</span>，操作前请想清楚。
         </div>
     </div>
+</div>
+
+<!-- Toast 提示 -->
+<div class="toast" id="toast"></div>
 
     <script>
         // ============================================================
@@ -657,6 +808,19 @@
             startTimer();
         }
 
+        // 清空当前激活的番茄钟任务状态（完成/删除今日任务时共用）
+        function resetActiveTask() {
+            stopTimer();
+            data.active.taskId = null;
+            data.active.taskText = '';
+            data.active.pomodoroCount = 0;
+            data.active.remainingSeconds = data.settings.pomodoroDuration * 60;
+            data.active.isRunning = false;
+            data.active.isPaused = false;
+            data.active.startTime = null;
+            data.active.lastTickTime = null;
+        }
+
         // 7. Today: 完成 (移入历史)
         function completeToday(id) {
             const idx = data.today.findIndex(item => item.id === id);
@@ -664,15 +828,7 @@
             const item = data.today.splice(idx, 1)[0];
             // 如果当前激活的任务正是这个，停止番茄钟
             if (data.active.taskId === id) {
-                stopTimer();
-                data.active.taskId = null;
-                data.active.taskText = '';
-                data.active.pomodoroCount = 0;
-                data.active.remainingSeconds = data.settings.pomodoroDuration * 60;
-                data.active.isRunning = false;
-                data.active.isPaused = false;
-                data.active.startTime = null;
-                data.active.lastTickTime = null;
+                resetActiveTask();
             }
             data.history.push({
                 id: generateId(),
@@ -690,15 +846,7 @@
         function deleteToday(id) {
             // 如果当前激活的任务正是这个，停止番茄钟
             if (data.active.taskId === id) {
-                stopTimer();
-                data.active.taskId = null;
-                data.active.taskText = '';
-                data.active.pomodoroCount = 0;
-                data.active.remainingSeconds = data.settings.pomodoroDuration * 60;
-                data.active.isRunning = false;
-                data.active.isPaused = false;
-                data.active.startTime = null;
-                data.active.lastTickTime = null;
+                resetActiveTask();
             }
             data.today = data.today.filter(item => item.id !== id);
             saveData();
@@ -921,7 +1069,7 @@
             container.querySelectorAll('[data-action="complete-today"]').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const id = e.currentTarget.dataset.id;
-                    if (confirm('确定完成此任务吗？它将移入历史。')) completeToday(id);
+                    completeToday(id);
                 });
             });
             container.querySelectorAll('[data-action="delete-today"]').forEach(btn => {
@@ -1024,6 +1172,17 @@
             return div.innerHTML;
         }
 
+        // ----- 页面内 Toast 提示（替代弹窗） -----
+        let toastTimer = null;
+        function showToast(message, duration = 2200) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+        }
+
         // ============================================================
         //  事件绑定
         // ============================================================
@@ -1055,6 +1214,18 @@
             document.getElementById('btnReset').addEventListener('click', resetTimer);
             document.getElementById('clearHistoryBtn').addEventListener('click', clearHistory);
 
+            // 操作指南弹窗
+            const guideModal = document.getElementById('guideModal');
+            document.getElementById('guideBtn').addEventListener('click', () => {
+                guideModal.classList.add('show');
+            });
+            document.getElementById('guideCloseBtn').addEventListener('click', () => {
+                guideModal.classList.remove('show');
+            });
+            guideModal.addEventListener('click', (e) => {
+                if (e.target === guideModal) guideModal.classList.remove('show');
+            });
+
             renderAll();
             updateTimerDisplay();
 
@@ -1081,6 +1252,64 @@
                 }
             }
         });
+// ============================================================
+//  导入/导出功能
+// ============================================================
+
+// 导出数据
+document.getElementById('exportBtn').addEventListener('click', () => {
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const date = new Date().toISOString().slice(0, 10);
+    a.download = `番茄钟备份_${date}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+});
+
+// 触发文件选择
+document.getElementById('importBtn').addEventListener('click', () => {
+    document.getElementById('fileInput').click();
+});
+
+// 导入数据
+document.getElementById('fileInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        try {
+            const imported = JSON.parse(event.target.result);
+            
+            // 基础验证：确保数据结构正确
+            if (!imported.inbox || !imported.today || !imported.history || !imported.active) {
+                alert('❌ 数据格式不正确，请选择正确的备份文件');
+                return;
+            }
+            
+            if (confirm('导入将覆盖当前所有数据，确定继续吗？')) {
+                data = imported;
+                // 确保字段完整
+                if (!data.settings) data.settings = getDefaultData().settings;
+                if (!data.active.lastTickTime) data.active.lastTickTime = null;
+                saveData();
+                renderAll();
+                showToast('✅ 数据导入成功');
+                // 重置文件输入，以便重复选择同一文件
+                document.getElementById('fileInput').value = '';
+            }
+        } catch (error) {
+            alert('❌ 文件解析失败，请确保是有效的 JSON 文件');
+            console.error(error);
+        }
+    };
+    reader.readAsText(file);
+});
     </script>
 </body>
 </html>
